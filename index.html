@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бой кота и кролика</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #1a237e, #4a148c);
+            font-family: 'Press Start 2P', cursive, Arial, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 800px;
+            text-align: center;
+        }
+        
+        #game-canvas {
+            background: #222;
+            border: 4px solid #ffcc00;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+        }
+        
+        #health-bars {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .health-container {
+            width: 300px;
+            height: 30px;
+            background: #444;
+            border: 3px solid #fff;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .health-bar {
+            height: 100%;
+            transition: width 0.3s;
+        }
+        
+        #cat-health {
+            background: linear-gradient(to right, #ff3300, #ff6600);
+        }
+        
+        #rabbit-health {
+            background: linear-gradient(to right, #0099ff, #00ccff);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        h1 {
+            color: #ffcc00;
+            text-shadow: 3px 3px 0 #ff3300, 6px 6px 0 #000;
+            margin-bottom: 20px;
+            font-size: 36px;
+        }
+        
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+        
+        #game-over-screen {
+            display: none;
+        }
+        
+        button {
+            background: #ffcc00;
+            color: #1a237e;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            font-family: inherit;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 0 #ff6600;
+        }
+        
+        button:hover {
+            background: #ffdd22;
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 #ff6600;
+        }
+        
+        .character {
+            width: 100px;
+            height: 100px;
+            image-rendering: pixelated;
+            margin: 20px;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="game-container">
+        <h1>БОЙ КОТА И КРОЛИКА</h1>
+        
+        <div id="health-bars">
+            <div>
+                <div>КОТ: <span id="cat-score">0</span></div>
+                <div class="health-container">
+                    <div id="cat-health" class="health-bar" style="width: 100%"></div>
+                </div>
+            </div>
+            <div>
+                <div>КРОЛИК: <span id="rabbit-score">0</span></div>
+                <div class="health-container">
+                    <div id="rabbit-health" class="health-bar" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <canvas id="game-canvas" width="800" height="400"></canvas>
+        
+        <div class="controls">
+            <div>
+                <div>Управление котом:</div>
+                <div>Движение: WASD</div>
+                <div>Атака: F, G</div>
+            </div>
+            <div>
+                <div>Управление кроликом:</div>
+                <div>Движение: Стрелки</div>
+                <div>Атака: 1, 2</div>
+            </div>
+        </div>
+        
+        <div id="start-screen">
+            <div style="display: flex; justify-content: center;">
+                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIyMCIgeT0iNTAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI0MCIgZmlsbD0iI2ZmOTkwMCIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIzMCIgZmlsbD0iI2ZmOTkwMCIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48cmVjdCB4PSI2NSIgeT0iMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIzMCIgZmlsbD0iI2ZmOTkwMCIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSIzNSIgY3k9IjMwIiByPSI1IiBmaWxsPSIjMDAwIi8+PGNpcmNsZSBjeD0iNjUiIGN5PSIzMCIgcj0iNSIgZmlsbD0iIzAwMCIvPjxwb2x5Z29uIHBvaW50cz0iNDUsNDAgNTUsNDAgNTAsNTUiIGZpbGw9IiMwMDAiLz48L3N2Zz4=" class="character" alt="Кот">
+                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSIzMCIgY3k9IjQwIiByPSIxNSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjQwIiByPSIxNSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSIzMCIgY3k9IjQwIiByPSI1IiBmaWxsPSIjMDAwIi8+PGNpcmNsZSBjeD0iNzAiIGN5PSI0MCIgcj0iNSIgZmlsbD0iIzAwMCIvPjxlbGxpcHNlIGN4PSI1MCIgY3k9IjYwIiByeD0iMTAiIHJ5PSI3IiBmaWxsPSIjZmY5OTAwIi8+PHBvbHlnb24gcG9pbnRzPSI0MCwyMCAzMCw1IDIwLDIwIiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMiIvPjxwb2x5Z29uIHBvaW50cz0iNjAsMjAgNzAsNSA4MCwyMCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiLz48L3N2Zz4=" class="character" alt="Кролик">
+            </div>
+            <button id="start-button">НАЧАТЬ БОЙ!</button>
+            <div>Победитель определяется в трех раундах!</div>
+        </div>
+        
+        <div id="game-over-screen">
+            <h2 id="winner-text">КОТ ПОБЕДИЛ!</h2>
+            <button id="restart-button">ИГРАТЬ СНОВА</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const startScreen = document.getElementById('start-screen');
+            const gameOverScreen = document.getElementById('game-over-screen');
+            const startButton = document.getElementById('start-button');
+            const restartButton = document.getElementById('restart-button');
+            const winnerText = document.getElementById('winner-text');
+            const catHealthBar = document.getElementById('cat-health');
+            const rabbitHealthBar = document.getElementById('rabbit-health');
+            const catScoreElement = document.getElementById('cat-score');
+            const rabbitScoreElement = document.getElementById('rabbit-score');
+            
+            // Игровые переменные
+            let gameRunning = false;
+            let catScore = 0;
+            let rabbitScore = 0;
+            let round = 1;
+            
+            // Персонажи
+            const cat = {
+                x: 200,
+                y: 300,
+                width: 60,
+                height: 80,
+                speed: 5,
+                color: '#ff9900',
+                health: 100,
+                attacking: false,
+                attackType: null,
+                facing: 'right',
+                controls: {
+                    left: 'KeyA',
+                    right: 'KeyD',
+                    up: 'KeyW',
+                    down: 'KeyS',
+                    attack1: 'KeyF',
+                    attack2: 'KeyG'
+                }
+            };
+            
+            const rabbit = {
+                x: 600,
+                y: 300,
+                width: 60,
+                height: 80,
+                speed: 5,
+                color: '#ffffff',
+                health: 100,
+                attacking: false,
+                attackType: null,
+                facing: 'left',
+                controls: {
+                    left: 'ArrowLeft',
+                    right: 'ArrowRight',
+                    up: 'ArrowUp',
+                    down: 'ArrowDown',
+                    attack1: 'Digit1',
+                    attack2: 'Digit2'
+                }
+            };
+            
+            // Фон
+            const drawBackground = () => {
+                // Небо
+                ctx.fillStyle = '#3366cc';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Земля
+                ctx.fillStyle = '#339933';
+                ctx.fillRect(0, 350, canvas.width, 50);
+                
+                // Платформы
+                ctx.fillStyle = '#cc6633';
+                ctx.fillRect(100, 300, 200, 20);
+                ctx.fillRect(500, 300, 200, 20);
+                
+                // Облака
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(100, 50, 20, 0, Math.PI * 2);
+                ctx.arc(130, 50, 30, 0, Math.PI * 2);
+                ctx.arc(160, 50, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(600, 80, 25, 0, Math.PI * 2);
+                ctx.arc(630, 80, 35, 0, Math.PI * 2);
+                ctx.arc(660, 80, 25, 0, Math.PI * 2);
+                ctx.fill();
+            };
+            
+            // Рисование персонажей
+            const drawCharacter = (character, type) => {
+                ctx.save();
+                
+                if (character.facing === 'left') {
+                    ctx.translate(character.x + character.width / 2, 0);
+                    ctx.scale(-1, 1);
+                    ctx.translate(-(character.x + character.width / 2), 0);
+                }
+                
+                // Тело
+                ctx.fillStyle = character.color;
+                ctx.fillRect(character.x, character.y, character.width, character.height);
+                
+                // Голова
+                if (type === 'cat') {
+                    // Кот
+                    ctx.fillStyle = character.color;
+                    ctx.fillRect(character.x - 10, character.y - 30, 80, 40);
+                    
+                    // Глаза
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(character.x + 5, character.y - 20, 10, 10);
+                    ctx.fillRect(character.x + 45, character.y - 20, 10, 10);
+                    
+                    // Нос
+                    ctx.fillStyle = '#ff6666';
+                    ctx.fillRect(character.x + 25, character.y - 10, 10, 10);
+                    
+                    // Усы
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + 5, character.y - 5);
+                    ctx.lineTo(character.x - 15, character.y - 10);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + 5, character.y);
+                    ctx.lineTo(character.x - 15, character.y);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + 5, character.y + 5);
+                    ctx.lineTo(character.x - 15, character.y + 10);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + 55, character.y - 5);
+                    ctx.lineTo(character.x + 75, character.y - 10);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + 55, character.y);
+                    ctx.lineTo(character.x + 75, character.y);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + 55, character.y + 5);
+                    ctx.lineTo(character.x + 75, character.y + 10);
+                    ctx.stroke();
+                    
+                    // Хвост
+                    ctx.fillStyle = character.color;
+                    ctx.beginPath();
+                    ctx.moveTo(character.x + character.width, character.y + 20);
+                    ctx.lineTo(character.x + character.width + 30, character.y);
+                    ctx.lineTo(character.x + character.width + 30, character.y + 40);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    // Кролик
+                    ctx.fillStyle = character.color;
+                    ctx.fillRect(character.x - 10, character.y - 30, 80, 40);
+                    
+                    // Глаза
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(character.x + 5, character.y - 20, 10, 10);
+                    ctx.fillRect(character.x + 45, character.y - 20, 10, 10);
+                    
+                    // Нос
+                    ctx.fillStyle = '#ff6666';
+                    ctx.fillRect(character.x + 25, character.y - 10, 10, 5);
+                    
+                    // Уши
+                    ctx.fillStyle = character.color;
+                    ctx.fillRect(character.x + 5, character.y - 60, 15, 30);
+                    ctx.fillRect(character.x + 40, character.y - 60, 15, 30);
+                    
+                    // Хвост
+                    ctx.fillStyle = character.color;
+                    ctx.beginPath();
+                    ctx.arc(character.x + character.width, character.y + 10, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Атака
+                if (character.attacking) {
+                    ctx.fillStyle = '#ff0000';
+                    if (character.facing === 'right') {
+                        ctx.fillRect(character.x + character.width, character.y + 20, 30, 20);
+                    } else {
+                        ctx.fillRect(character.x - 30, character.y + 20, 30, 20);
+                    }
+                }
+                
+                ctx.restore();
+            };
+            
+            // Обновление здоровья
+            const updateHealthBars = () => {
+                catHealthBar.style.width = `${cat.health}%`;
+                rabbitHealthBar.style.width = `${rabbit.health}%`;
+            };
+            
+            // Обновление счета
+            const updateScore = () => {
+                catScoreElement.textContent = catScore;
+                rabbitScoreElement.textContent = rabbitScore;
+            };
+            
+            // Проверка столкновений
+            const checkCollisions = () => {
+                // Проверка атак
+                if (cat.attacking) {
+                    let attackX = cat.facing === 'right' ? cat.x + cat.width : cat.x - 30;
+                    if (
+                        attackX < rabbit.x + rabbit.width &&
+                        attackX + 30 > rabbit.x &&
+                        cat.y < rabbit.y + rabbit.height &&
+                        cat.y + cat.height > rabbit.y
+                    ) {
+                        rabbit.health -= 10;
+                        updateHealthBars();
+                    }
+                }
+                
+                if (rabbit.attacking) {
+                    let attackX = rabbit.facing === 'right' ? rabbit.x + rabbit.width : rabbit.x - 30;
+                    if (
+                        attackX < cat.x + cat.width &&
+                        attackX + 30 > cat.x &&
+                        rabbit.y < cat.y + cat.height &&
+                        rabbit.y + rabbit.height > cat.y
+                    ) {
+                        cat.health -= 10;
+                        updateHealthBars();
+                    }
+                }
+                
+                // Проверка границ
+                if (cat.x < 0) cat.x = 0;
+                if (cat.x > canvas.width - cat.width) cat.x = canvas.width - cat.width;
+                if (cat.y < 0) cat.y = 0;
+                if (cat.y > canvas.height - cat.height) cat.y = canvas.height - cat.height;
+                
+                if (rabbit.x < 0) rabbit.x = 0;
+                if (rabbit.x > canvas.width - rabbit.width) rabbit.x = canvas.width - rabbit.width;
+                if (rabbit.y < 0) rabbit.y = 0;
+                if (rabbit.y > canvas.height - rabbit.height) rabbit.y = canvas.height - rabbit.height;
+                
+                // Проверка платформ
+                if (cat.x > 100 && cat.x < 300 && cat.y + cat.height > 300 && cat.y + cat.height < 320) {
+                    cat.y = 300 - cat.height;
+                }
+                
+                if (rabbit.x > 500 && rabbit.x < 700 && rabbit.y + rabbit.height > 300 && rabbit.y + rabbit.height < 320) {
+                    rabbit.y = 300 - rabbit.height;
+                }
+            };
+            
+            // Проверка окончания раунда
+            const checkRoundEnd = () => {
+                if (cat.health <= 0 || rabbit.health <= 0) {
+                    if (cat.health <= 0) {
+                        rabbitScore++;
+                    } else {
+                        catScore++;
+                    }
+                    
+                    updateScore();
+                    
+                    if (catScore >= 2 || rabbitScore >= 2) {
+                        // Конец игры
+                        gameRunning = false;
+                        gameOverScreen.style.display = 'flex';
+                        winnerText.textContent = catScore >= 2 ? 'КОТ ПОБЕДИЛ!' : 'КРОЛИК ПОБЕДИЛ!';
+                    } else {
+                        // Новый раунд
+                        setTimeout(() => {
+                            cat.health = 100;
+                            rabbit.health = 100;
+                            cat.x = 200;
+                            rabbit.x = 600;
+                            cat.y = 300;
+                            rabbit.y = 300;
+                            updateHealthBars();
+                            round++;
+                        }, 2000);
+                    }
+                }
+            };
+            
+            // Игровой цикл
+            const gameLoop = () => {
+                if (!gameRunning) return;
+                
+                // Очистка канваса
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Рисование фона
+                drawBackground();
+                
+                // Рисование персонажей
+                drawCharacter(cat, 'cat');
+                drawCharacter(rabbit, 'rabbit');
+                
+                // Проверка столкновений
+                checkCollisions();
+                
+                // Проверка окончания раунда
+                checkRoundEnd();
+                
+                // Продолжение цикла
+                requestAnimationFrame(gameLoop);
+            };
+            
+            // Обработка нажатий клавиш
+            const keys = {};
+            
+            document.addEventListener('keydown', (e) => {
+                keys[e.code] = true;
+                
+                // Управление котом
+                if (e.code === cat.controls.attack1 || e.code === cat.controls.attack2) {
+                    cat.attacking = true;
+                    cat.attackType = e.code === cat.controls.attack1 ? 'punch' : 'kick';
+                    setTimeout(() => {
+                        cat.attacking = false;
+                        cat.attackType = null;
+                    }, 300);
+                }
+                
+                // Управление кроликом
+                if (e.code === rabbit.controls.attack1 || e.code === rabbit.controls.attack2) {
+                    rabbit.attacking = true;
+                    rabbit.attackType = e.code === rabbit.controls.attack1 ? 'punch' : 'kick';
+                    setTimeout(() => {
+                        rabbit.attacking = false;
+                        rabbit.attackType = null;
+                    }, 300);
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                keys[e.code] = false;
+            });
+            
+            // Обработка движения
+            const handleMovement = () => {
+                // Движение кота
+                if (keys[cat.controls.left]) {
+                    cat.x -= cat.speed;
+                    cat.facing = 'left';
+                }
+                if (keys[cat.controls.right]) {
+                    cat.x += cat.speed;
+                    cat.facing = 'right';
+                }
+                if (keys[cat.controls.up]) {
+                    cat.y -= cat.speed;
+                }
+                if (keys[cat.controls.down]) {
+                    cat.y += cat.speed;
+                }
+                
+                // Движение кролика
+                if (keys[rabbit.controls.left]) {
+                    rabbit.x -= rabbit.speed;
+                    rabbit.facing = 'left';
+                }
+                if (keys[rabbit.controls.right]) {
+                    rabbit.x += rabbit.speed;
+                    rabbit.facing = 'right';
+                }
+                if (keys[rabbit.controls.up]) {
+                    rabbit.y -= rabbit.speed;
+                }
+                if (keys[rabbit.controls.down]) {
+                    rabbit.y += rabbit.speed;
+                }
+                
+                // Гравитация
+                if (cat.y < canvas.height - cat.height && 
+                   !(cat.x > 100 && cat.x < 300 && cat.y + cat.height >= 300 && cat.y + cat.height <= 320)) {
+                    cat.y += 5;
+                }
+                
+                if (rabbit.y < canvas.height - rabbit.height && 
+                   !(rabbit.x > 500 && rabbit.x < 700 && rabbit.y + rabbit.height >= 300 && rabbit.y + rabbit.height <= 320)) {
+                    rabbit.y += 5;
+                }
+            };
+            
+            // Запуск движения
+            setInterval(handleMovement, 1000/60);
+            
+            // Запуск игры
+            startButton.addEventListener('click', () => {
+                startScreen.style.display = 'none';
+                gameRunning = true;
+                gameLoop();
+            });
+            
+            // Перезапуск игры
+            restartButton.addEventListener('click', () => {
+                gameOverScreen.style.display = 'none';
+                cat.health = 100;
+                rabbit.health = 100;
+                cat.x = 200;
+                rabbit.x = 600;
+                cat.y = 300;
+                rabbit.y = 300;
+                catScore = 0;
+                rabbitScore = 0;
+                round = 1;
+                updateHealthBars();
+                updateScore();
+                gameRunning = true;
+                gameLoop();
+            });
+        });
+    </script>
+</body>
+</html>
